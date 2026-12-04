@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apni Puri — Menu</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(800px 400px at 50% -100px,#1fa34a 0%,#0b5a26 55%,#063d1a 100%);color:#fff;font-family:system-ui,Arial,sans-serif;overflow-x:hidden}
+.wrap{max-width:500px;margin:0 auto;padding:12px 12px 40px;position:relative;z-index:2}
+.top{position:sticky;top:0;z-index:10;background:rgba(6,61,26,.94);backdrop-filter:blur(8px);border-radius:0 0 18px 18px;padding:10px;text-align:center;border-bottom:2px solid #ffe45e}
+.top h1{margin:0;font-size:32px;letter-spacing:2px}.top h1 span{color:#ffe45e}
+.tag{color:#ffe45e;font-weight:800;font-size:13px}
+.progress{height:8px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden;margin:8px 0 0}
+.progress i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#ffe45e,#ff6b00);transition:width .4s}
+.hero{text-align:center;padding:14px 6px 2px}
+.hero .big{font-size:26px;font-weight:900;line-height:1.1}
+.card{background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.25);border-radius:20px;padding:14px;margin:12px 0;backdrop-filter:blur(6px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card h2{margin:0 0 10px;color:#ffe45e;font-size:19px}
+.menurow{display:flex;justify-content:space-between;align-items:center;padding:11px 8px;border-radius:12px;margin:6px 0;background:rgba(0,0,0,.18);cursor:pointer}
+.menurow b{color:#ffe45e}
+.qty button{width:28px;height:28px;border-radius:50%;border:0;font-size:18px;background:#fff;color:#0b5a26;font-weight:900}
+.jars{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.jarbox{text-align:center;cursor:pointer}
+.jar{height:86px;border-radius:14px 14px 8px 8px;border:2px solid #fff;position:relative;overflow:hidden;display:flex;align-items:end;justify-content:center;padding-bottom:8px;font-weight:900;font-size:11px}
+.wave{position:absolute;left:-20%;right:-20%;bottom:0;height:38px;background:rgba(255,255,255,.18);border-radius:50%;animation:wave 1.6s infinite alternate}
+@keyframes wave{from{transform:translateY(4px)}to{transform:translateY(-4px)}}
+.stream{position:absolute;left:50%;top:86px;width:10px;height:0;background:#fff;transform:translateX(-50%);z-index:3;border-radius:0 0 99px 99px}
+.jarbox.pouring .stream{height:52px;transition:height .25s}
+.jar.pudina{background:linear-gradient(#2fbf5a,#0e7a33)}.jar.lahsun{background:linear-gradient(#ff5a2a,#b81f00)}.jar.meetha{background:linear-gradient(#a05a20,#5a2a08)}.jar.jeera{background:linear-gradient(#ffdf4a,#d9a800);color:#222}.jar.spicy{background:linear-gradient(#ff6a00,#d90000)}
+.puri{width:48px;height:32px;margin:10px auto 0;background:#f7cd6e;border:3px solid #8a5a12;border-radius:50% 50% 45% 45%/65% 65% 35% 35%;position:relative;overflow:hidden;cursor:pointer}
+.puri .fill{position:absolute;left:0;right:0;bottom:0;height:0%;transition:height .6s}
+.puri.filled .fill{height:88%}
+.puri.filled.pudina .fill{background:#2fbf5a}.puri.filled.lahsun .fill{background:#ff5a2a}.puri.filled.meetha .fill{background:#a05a20}.puri.filled.jeera .fill{background:#ffdf4a}.puri.filled.spicy .fill{background:#ff6a00}
+.timer{font-size:42px;text-align:center;font-weight:900;color:#ffe45e}
+.btn{background:#ffe45e;color:#0b5a26;border:0;padding:12px 20px;border-radius:99px;font-weight:900;font-size:16px;cursor:pointer;margin:6px 4px}
+.btn.ghost{background:transparent;color:#fff;border:2px solid #fff}
+.call{display:block;text-align:center;background:#ffe45e;color:#0b5a26;text-decoration:none;padding:15px;border-radius:99px;font-weight:900;font-size:18px;margin:14px 0;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+.falling{position:fixed;top:-40px;font-size:26px;animation:fall linear infinite;pointer-events:none;z-index:1}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.confetti{position:fixed;width:10px;height:16px;top:-20px;z-index:20;pointer-events:none;animation:fall 2.5s linear forwards}
+.winner{display:none;text-align:center;background:#ffe45e;color:#0b5a26;padding:10px;border-radius:12px;font-weight:900;margin-top:8px}
+.winner.show{display:block}
+/* Redesigned Steps */
+.steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}
+.step{background:linear-gradient(180deg,#ffe45e,#ff9d00);color:#0b5a26;border-radius:16px;padding:12px 6px;position:relative}
+.step b{font-size:28px;display:block}.step span{font-weight:800;font-size:13px}.step small{font-size:11px;opacity:.8}
+.step:after{content:'→';position:absolute;right:-10px;top:50%;transform:translateY(-50%);font-weight:900;color:#ffe45e;z-index:2}
+.step:last-child:after{content:''}
+/* Redesigned Instagram */
+.insta{background:linear-gradient(135deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);border-radius:20px;padding:16px;color:#fff;text-align:center;position:relative;overflow:hidden}
+.insta .badge{display:inline-block;background:#fff;color:#d62976;padding:6px 14px;border-radius:99px;font-weight:900}
+.insta h2{color:#fff!important;margin:8px 0 6px!important}
+.insta .photo-row{display:flex;justify-content:center;gap:8px;margin:10px 0}
+.insta .ph{width:64px;height:64px;border-radius:14px;background:rgba(255,255,255,.9);border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:28px}
+.total{position:sticky;bottom:12px;background:#ffe45e;color:#0b5a26;border-radius:14px;padding:12px;display:flex;justify-content:space-between;align-items:center;font-weight:900;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.total button{background:#0b5a26;color:#fff;border:0;padding:10px 14px;border-radius:99px;font-weight:900}
+</style></head>
+<body>
+<div class="wrap">
+<div class="top"><h1>APNI <span>PURI</span> 🫓</h1><div class="tag">Apna Pani, Apni Puri • Khud Bharo, Full Maza</div><div class="progress"><i id="prog"></i></div></div>
+<div class="hero"><div class="big">5 Jars. Your Pani.<br>Your Puri. Your Rules.</div><p>Scroll down — Menu → 5 Jars → Challenges</p></div>
+
+<!-- 1 MENU -->
+<div class="card"><h2>📋 01 • Menu — Tap to Add</h2><div id="items"></div></div>
+
+<!-- 2 FIVE JARS -->
+<div class="card"><h2>🫙 02 • 5 Jars — Tap a Jar</h2><div class="jars" id="jars"></div><div style="text-align:center;font-size:12px;opacity:.85;margin-top:8px">Each jar pours into its own small puri below it. Tap puri to empty &amp; pour again.</div><div id="love" style="text-align:center;margin-top:8px;font-size:13px;opacity:.9">Tap a jar to see why people love it.</div></div>
+
+<!-- 3 CHALLENGES -->
+<div class="card"><h2>🏆 03 • Solo Challenge</h2><div style="text-align:center;font-weight:900">Can YOU Eat 25 in 5 Min?<br>Win Free Next Plate!</div><div class="timer" id="t1">5:00</div><div style="text-align:center">Puris left: <b id="c1">25</b></div><div style="text-align:center"><button class="btn" onclick="start(1)">▶ START</button><button class="btn ghost" onclick="reset(1)">RESET</button></div><div class="winner" id="w1">🏆 WINNER! Free Next Plate!</div></div>
+<div class="card"><h2>💑 Couples Challenge</h2><div style="text-align:center;font-weight:900">2 People, Eat 50 Puris in 7 Min<br>Win Couple Photo on Instagram @apnipuri + 10% Discount Next Time Visit</div><div class="timer" id="t2">7:00</div><div style="text-align:center">Puris left: <b id="c2">50</b></div><div style="text-align:center"><button class="btn" onclick="start(2)">▶ START</button><button class="btn ghost" onclick="reset(2)">RESET</button></div><div class="winner" id="w2">💑 WINNER! Couple Photo + 10% Off!</div></div>
+
+<!-- 4 REDESIGNED STEPS -->
+<div class="card"><h2>🥣 How It Works — 3 Easy Steps</h2><div class="steps"><div class="step"><b>🫓</b><span>STEP 1<br>Take Puri</span><br><small>We give puri + masala</small></div><div class="step"><b>🫙</b><span>STEP 2<br>Fill Your Pani</span><br><small>Choose any of 5 jars</small></div><div class="step"><b>😋</b><span>STEP 3<br>Enjoy!</span><br><small>Khud Bharo, Full Maza</small></div></div><div style="text-align:center;margin-top:10px;font-size:13px">No waiting • No confusion • You are the chef!</div></div>
+
+<!-- 5 REDESIGNED INSTAGRAM -->
+<div class="insta"><span class="badge">📸 INSTAGRAM</span><h2>Win &amp; Get Famous!</h2><div>If you win any challenge, we post YOUR photo on our Instagram</div><div class="photo-row"><div class="ph">🏆</div><div class="ph">📸</div><div class="ph">💑</div><div class="ph">⭐</div></div><div style="font-size:22px;font-weight:900">@apnipuri</div><div style="font-size:13px;opacity:.9">Follow • Tag • Get Featured • Wall of Fame at Stall</div><div style="margin-top:10px"><a href="https://instagram.com/apnipuri" style="background:#fff;color:#d62976;padding:10px 18px;border-radius:99px;font-weight:900;text-decoration:none;display:inline-block">Follow @apnipuri →</a></div></div>
+
+<div style="background:linear-gradient(135deg,#fff8d6,#ffe45e);color:#0b5a26;border-radius:20px;padding:16px;margin:12px 0;text-align:center">
+<div style="font-size:32px">📍</div><div style="font-size:20px;font-weight:900">VISIT US • HOME</div>
+<div style="margin:10px 0;background:#fff;border-radius:14px;padding:12px">
+<div style="font-size:15px;font-weight:800">🏠 B/H Apsara Cinema,<br>Kankaria, Ahmedabad</div>
+<div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+<div style="flex:1;background:#0b5a26;color:#fff;border-radius:12px;padding:10px"><div style="font-size:20px">🕒</div><b>Open Daily</b><br>4 PM — 10 PM</div>
+<div style="flex:1;background:#0b5a26;color:#fff;border-radius:12px;padding:10px"><div style="font-size:20px">📞</div><b>Call Us</b><br>9427554341</div>
+</div>
+<div style="margin-top:10px;font-size:13px">🚶 2 min from Kankaria Lake Gate • 🅿️ Easy Parking • ✨ Evening Best Time 6-9 PM</div>
+</div></div>
+<a class="call" href="tel:9427554341">📞 Call Us — 9427554341</a>
+<div style="text-align:center;background:rgba(255,255,255,.12);padding:10px;border-radius:12px;font-size:13px">Tap any flavour jar above to see it pour — no need to order on phone, just enjoy at stall!</div>
+</div>
+<script>
+const menu=[['Classic — 6 Puris',20],['Family Pack — 24 Puris',75],['Dahi Puri',40],['Sev Puri',40],['Masala Puri',20]];
+let cart={}; const itemsEl=document.getElementById('items');
+menu.forEach((m,i)=>{const d=document.createElement('div');d.className='menurow';d.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:11px 8px;border-radius:12px;margin:6px 0;background:rgba(0,0,0,.18)';d.innerHTML=`<span><b>${m[0]}</b></span><span><b style="color:#ffe45e;font-size:17px">${m[1]} Rs</b></span>`; itemsEl.appendChild(d);});
+function chg(e,i,d){if(e)e.stopPropagation(); cart[i]=Math.max(0,(cart[i]||0)+d); document.getElementById('q'+i).textContent=cart[i]; let c=0,t=0; for(let k in cart){c+=cart[k]; t+=cart[k]*menu[k][1];} document.getElementById('plate').textContent=c+' items'; document.getElementById('total').textContent=t+' Rs'; document.getElementById('prog').style.width=Math.min(100,c*8)+'%';}
+function clearPlate(){cart={}; menu.forEach((_,i)=>document.getElementById('q'+i).textContent=0); document.getElementById('plate').textContent='0 items'; document.getElementById('total').textContent='0 Rs'; document.getElementById('prog').style.width='0%';}
+const flavours=[['Pudina','pudina','Refreshing mint — No.1 favourite'],['Lahsun','lahsun','Bold garlic — strong taste lovers'],['Meetha','meetha','Sweet imli — family & kids favourite'],['Jeera','jeera','Light jeera — digestive'],['Spicy','spicy','Extra spicy — challenge lovers']];
+const jars=document.getElementById('jars');
+flavours.forEach(f=>{const d=document.createElement('div');d.className='jarbox';d.innerHTML=`<div class="jar ${f[1]}"><div class="wave"></div><div class="stream"></div>${f[0]}</div><div class="puri ${f[1]}"><div class="fill"></div></div><div style="font-size:11px;margin-top:3px">${f[0]}</div>`; const jar=d.querySelector('.jar'),puri=d.querySelector('.puri'); function pour(){d.classList.add('pouring'); setTimeout(()=>{d.classList.remove('pouring'); puri.classList.add('filled');},700);} jar.onclick=()=>{pour(); document.getElementById('love').textContent=f[0]+': '+f[2];}; puri.onclick=()=>{puri.classList.remove('filled'); setTimeout(pour,260);}; jars.appendChild(d);});
+for(let i=0;i<6;i++){const s=document.createElement('div');s.className='falling';s.textContent='🫓';s.style.left=(i*15+3)+'%';s.style.animationDuration=(8+i)+'s';s.style.animationDelay=(i*.9)+'s';document.body.appendChild(s);}
+let timers={1:{sec:300,id:null},2:{sec:420,id:null}}; function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function start(n){const t=timers[n]; if(t.id)return; t.id=setInterval(()=>{if(t.sec<=0){clearInterval(t.id);t.id=null; document.getElementById('w'+n).classList.add('show'); confetti(); return;} t.sec--; document.getElementById('t'+n).textContent=fmt(t.sec); document.getElementById('c'+n).textContent=Math.max(0,Math.ceil(t.sec/(n==1?12:8.4)));},1000);}
+function reset(n){const t=timers[n]; clearInterval(t.id);t.id=null; t.sec=n==1?300:420; document.getElementById('t'+n).textContent=fmt(t.sec); document.getElementById('c'+n).textContent=n==1?25:50; document.getElementById('w'+n).classList.remove('show');}
+function confetti(){const cols=['#ffe45e','#ff6b00','#2fbf5a','#ff3b7a','#2a9bff']; for(let i=0;i<40;i++){const c=document.createElement('div');c.className='confetti';c.style.left=Math.random()*100+'%';c.style.background=cols[i%cols.length];document.body.appendChild(c); setTimeout(()=>c.remove(),2800);}}
+document.addEventListener('contextmenu',e=>e.preventDefault());
+</script></body></html>
