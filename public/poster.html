@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apni Puri QR poster</title>
+<style>body{font:18px system-ui,sans-serif;text-align:center;margin:20px}#qr img,#qr canvas{margin:auto;max-width:100%}input,button{font:inherit;padding:10px}@media print{form{display:none}}</style></head><body>
+<form id="f"><input id="c" placeholder="Stall code" required> <button>Make QR</button></form>
+<h1>Apni Puri</h1><h2>Scan to get your stamp</h2><div id="qr"></div><p>10 stamps = 1 free plate of pani puri</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>f.onsubmit=e=>{e.preventDefault();qr.innerHTML='';new QRCode(qr,{text:location.origin+'/loyalty.html?s='+encodeURIComponent(c.value),width:320,height:320});};</script>
+</body></html>
