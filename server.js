@@ -67,4 +67,6 @@ http.createServer((req,res)=>{
   if(!Object.hasOwn(pages,url)){res.writeHead(404);return res.end('Not found');}
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
   fs.createReadStream(path.join(__dirname,'public',pages[url])).pipe(res);
-}).listen(process.env.PORT||3000,()=>console.log('Running on port '+(process.env.PORT||3000)));
+}).listen(process.env.PORT || 3000, '0.0.0.0', () => {
+  console.log('Apni Puri server running on port ' + (process.env.PORT || 3000));
+});
