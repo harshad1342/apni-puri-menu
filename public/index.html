@@ -104,4 +104,5 @@ function eat(n){const t=timers[n],c=document.getElementById('c'+n); if(!t.id)ret
 function reset(n){const t=timers[n]; clearInterval(t.id);t.id=null; t.sec=n==1?300:420; document.getElementById('t'+n).textContent=fmt(t.sec); document.getElementById('c'+n).textContent=n==1?25:50; document.getElementById('w'+n).classList.remove('show');}
 function confetti(){const cols=['#ffe45e','#ff6b00','#2fbf5a','#ff3b7a','#2a9bff']; for(let i=0;i<40;i++){const c=document.createElement('div');c.className='confetti';c.style.left=Math.random()*100+'%';c.style.background=cols[i%cols.length];document.body.appendChild(c); setTimeout(()=>c.remove(),2800);}}
 document.addEventListener('contextmenu',e=>e.preventDefault());
+const s=new URLSearchParams(location.search).get('s'); if(s){const a=document.querySelector('a[href="/loyalty.html"]'); a.href='/loyalty.html?s='+encodeURIComponent(s); a.textContent='🎁 Tap to collect today’s stamp';}
 </script></body></html>

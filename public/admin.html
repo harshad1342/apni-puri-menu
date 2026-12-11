@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apni Puri owner counter</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff8e1;color:#123d20;font:15px system-ui,sans-serif}
+header{background:#0b5a26;color:#ffe45e;padding:18px;text-align:center;border-bottom:8px dotted #f7cd6e}h1{margin:0}
+main{max-width:960px;margin:auto;padding:14px}
+form{display:flex;flex-wrap:wrap;gap:8px}input,button{font:inherit;padding:11px;border-radius:10px;border:2px solid #0b5a26;flex:1 1 180px}
+button{background:#ff9d00;font-weight:800;cursor:pointer}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+#stats div{background:#f7cd6e;border:3px solid #8a5a12;border-radius:22px;padding:12px;text-align:center}#stats b{display:block;font-size:30px}
+.box{overflow-x:auto;background:#fff;border-radius:14px;margin-bottom:14px}table{width:100%;border-collapse:collapse;white-space:nowrap}
+th{background:#0b5a26;color:#fff}th,td{padding:10px;text-align:left}tr:nth-child(even) td{background:#f1f8e9}
+meter{width:80px}#msg{font-weight:800;color:#b81f00}
+</style></head><body>
+<header><h1>🫓 Apni Puri Counter</h1>Owner dashboard</header><main>
+<form id="f">
+<input id="a" type="password" placeholder="Owner PIN" required>
+<input id="p" inputmode="numeric" maxlength="10" placeholder="Mobile (for history)">
+<input id="n" inputmode="numeric" maxlength="6" placeholder="New PIN (reset only)">
+<button>Show customers</button></form>
+<p id="msg" role="status"></p><div id="stats"></div>
+<div class="box"><table id="t"></table></div><div class="box"><table id="h"></table></div>
+</main><script>
+const when=d=>d?new Date(d).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'-';
+function fill(table,head,rows){table.textContent='';if(!head)return;
+  const tr=table.createTHead().insertRow();head.forEach(x=>tr.appendChild(document.createElement('th')).textContent=x);
+  rows.forEach(r=>{const row=table.insertRow();r.forEach(c=>row.insertCell().append(c));});}
+f.onsubmit=async e=>{e.preventDefault();msg.textContent='';
+  try{
+    const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminPin:a.value,phone:p.value,newPin:n.value})});
+    const d=await r.json();if(!r.ok)throw Error(d.error);
+    if(n.value){msg.textContent='PIN reset.';n.value='';}
+    stats.innerHTML=[['👥 Customers',d.total],['🔥 Active in 30 days',d.active],['🎁 Plates waiting',d.ready+' people'],['🍽️ Free plates given',d.plates]].map(([k,v])=>`<div>${k}<b>${Number.isFinite(v)?v:parseInt(v)}</b></div>`).join('');
+    const customerList = Array.isArray(d.list) ? d.list : [];
+    fill(t,['Customer','Mobile','Current card','Cards done','Visits','Free plate','Last scan','Last login'],customerList.map(u=>{      const m=document.createElement('meter');m.max=10;m.value=u.stamps;
+      const card=document.createElement('span');card.append(m,` ${u.stamps}/10`);
+      return [u.name,u.phone,card,u.completed||0,u.visits||0,(u.completed||0)>u.redeemed?'🎁 Due':'-',when(u.last),when(u.lastLogin)];}));
+    const activityHistory = Array.isArray(d.history) ? d.history : [];
+    fill(h, activityHistory.length ? ['Activity','Date and time'] : null, activityHistory.map(v => [v.type, when(v.at)]));
+  }catch(x){msg.textContent=x.message;}
+};
+</script></body></html>

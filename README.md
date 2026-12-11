@@ -99,3 +99,19 @@ $env:STALL_CODE="YOUR_RANDOM_STALL_CODE"
 ```
 
 **Mac/Linux:
+
+
+## MongoDB Atlas setup (replaces the data/db.json storage)
+
+1. In Atlas, set a password under Database Access, and allow your server IP under Network Access.
+2. Copy `.env.example` to `.env`; fill in the password and PINs. URL-encode special characters in the password (`@` becomes `%40`).
+3. Run `npm install`, then `npm start` (Node 20.12+).
+4. On your host, add the same values as environment variables.
+
+Data is in database `apnipuri`: `users` (phone, name, salt, hash, stamps, last, redeemed) and `sessions`.
+Owner dashboard and customer PIN reset: `/admin.html` (needs ADMIN_PIN).
+
+## One QR code
+Print the new QR from `/poster.html`. It opens the menu with a stamp button.
+New `users` fields: completed, visits, createdAt, lastLogin. History is in `visits`.
+Table view: Atlas Data Explorer > collection > Documents > table icon.

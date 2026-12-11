@@ -1,1 +1,1 @@
-{"name":"apni-puri","version":"1.0.0","private":true,"scripts":{"start":"node server.js"},"engines":{"node":">=18"}}
+{"name":"apni-puri","version":"1.1.0","private":true,"scripts":{"start":"node server.js"},"engines":{"node":">=20.12"},"dependencies":{"mongodb":"^6.10.0"}}

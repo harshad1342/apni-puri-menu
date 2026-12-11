@@ -13,6 +13,11 @@ button.link{background:none;color:#fff;text-decoration:underline}
 #slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
 #slots i{aspect-ratio:1;border-radius:50%;border:2px dashed #8a5a12;display:grid;place-items:center;font-style:normal;font-weight:800}
 #slots i.on{border:3px solid #8a5a12;background:#f7cd6e;font-size:28px}
+#slots i.new{animation:thud .9s cubic-bezier(.5,0,.7,1.4) both;position:relative}
+#slots i.new:after{content:'';position:absolute;inset:-4px;border:3px solid #d62976;border-radius:50%;opacity:0;animation:ink .7s .6s}
+@keyframes thud{0%{transform:translateY(-140px) scale(2.6) rotate(-40deg);opacity:0}60%{opacity:1}80%{transform:scale(.8)}100%{transform:none}}
+@keyframes ink{0%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(1.9)}}
+@media (prefers-reduced-motion:reduce){#slots i.new,#slots i.new:after{animation:none}}
 #msg{min-height:24px;font-weight:700;color:#ffe45e}
 </style></head><body><main>
 <h1>Apni Puri</h1><p>10 stamps = 1 free plate of pani puri</p>
@@ -21,8 +26,10 @@ button.link{background:none;color:#fff;text-decoration:underline}
 <input id="name" placeholder="Your name" autocomplete="name" maxlength="40">
 <input id="phone" placeholder="Mobile number (10 digits)" inputmode="numeric" maxlength="10" autocomplete="tel-national" required>
 <input id="pin" type="password" placeholder="Your PIN (4 to 6 digits)" inputmode="numeric" maxlength="6" required>
+<input id="sp" type="password" inputmode="numeric" placeholder="Staff PIN (ask at the stall)" hidden>
 <button id="go">Register</button>
 <button type="button" class="link" id="swap">I already have a card</button>
+<button type="button" class="link" id="forgot">Forgot PIN?</button>
 </form>
 <section id="home" hidden>
 <div id="card"><h2 id="who"></h2><div id="slots"></div><b id="count"></b></div>
@@ -42,25 +49,53 @@ async function api(route,body={}){
   const d=await r.json();if(!r.ok)throw Object.assign(Error(d.error),{status:r.status});return d;
 }
 function done(){code=null;history.replaceState(null,'','/loyalty.html');}
-function show(u){
-  me=u;$('auth').hidden=true;$('home').hidden=false;
-  $('who').textContent=u.name+'’s card';
-  $('slots').innerHTML=Array.from({length:u.goal},(_,i)=>i<u.stamps?'<i class="on">🫓</i>':`<i>${i+1}</i>`).join('');
-  const full=u.stamps>=u.goal;
-  $('count').textContent=full?'Free plate unlocked! Show this to the staff.':`${u.stamps} of ${u.goal} stamps`;
-  $('staff').hidden=!(full||(code&&u.needPin));
-  $('act').textContent=full?'Give free plate':'Add stamp';
+function show(u, fresh = -1) {
+  me = u;
+
+  const completed = Number(u.completed ?? 0);
+  const stamps = Number(u.stamps ?? 0);
+  const goal = Number(u.goal ?? 10);
+  const free = Number(u.free ?? Math.max(0, completed - Number(u.redeemed ?? 0)));
+
+  $('auth').hidden = true;
+  $('home').hidden = false;
+
+  $('who').textContent = `${u.name || 'Customer'}’s card #${completed + 1}`;
+
+  $('slots').innerHTML = Array.from({ length: goal }, (_, i) =>
+    i < stamps
+      ? `<i class="on${i === fresh ? ' new' : ''}">🫓</i>`
+      : `<i>${i + 1}</i>`
+  ).join('');
+
+  $('count').textContent =
+    `${stamps} of ${goal} stamps · ${completed} cards completed` +
+    (free > 0 ? ` · 🎉 ${free} free plate waiting` : '');
+
+  const asking = Boolean(code && u.needPin);
+  $('staff').hidden = !(asking || free > 0);
+  $('act').textContent = asking ? 'Add stamp' : 'Give free plate';
 }
 async function stamp(staffPin){
-  try{show(await api('stamp',{code,staffPin}));done();say('Stamp added!');show(me);}
-  catch(e){say(e.message);if(e.status===409){done();show(me);}}
+  try{
+    const u=await api('stamp',{code,staffPin});done();
+    if(u.completedNow){show({...u,stamps:u.goal,completed:u.completed-1,free:0},u.goal-1);say('Card complete! Free plate earned 🎉');setTimeout(()=>show(u),2800);}
+    else{show(u,u.stamps-1);say('Stamp added!');}
+  }catch(e){say(e.message);if(e.status===409){done();show(me);}}
 }
-function enter(u){show(u);if(code&&!u.needPin&&u.stamps<u.goal)stamp();}
-$('swap').onclick=()=>{isNew=!isNew;$('name').hidden=!isNew;$('go').textContent=isNew?'Register':'Log in';$('swap').textContent=isNew?'I already have a card':'Create a new card';say('');};
+function enter(u){show(u);if(code&&!u.needPin)stamp();}
+let mode='register';
+function setMode(m){mode=m;$('name').hidden=m!=='register';$('sp').hidden=m!=='reset';
+  $('pin').placeholder=m==='reset'?'New PIN (4 to 6 digits)':'Your PIN (4 to 6 digits)';
+  $('go').textContent={register:'Register',login:'Log in',reset:'Save new PIN'}[m];
+  $('swap').textContent=m==='register'?'I already have a card':m==='login'?'Create a new card':'Back to log in';
+  $('forgot').hidden=m==='reset';say('');}
+$('swap').onclick=()=>setMode(mode==='login'?'register':'login');
+$('forgot').onclick=()=>setMode('reset');
 $('auth').onsubmit=async e=>{e.preventDefault();say('');
-  try{enter(await api(isNew?'register':'login',{name:$('name').value,phone:$('phone').value,pin:$('pin').value}));}catch(x){say(x.message);}};
+  try{enter(await api(mode,{name:$('name').value,phone:$('phone').value,pin:$('pin').value,staffPin:$('sp').value}));}catch(x){say(x.message);}};
 $('staff').onsubmit=async e=>{e.preventDefault();const p=$('spin').value;$('spin').value='';
-  if(me.stamps<me.goal)return stamp(p);
+  if(code&&me.needPin)return stamp(p);
   try{show(await api('redeem',{staffPin:p}));say('Free plate claimed. New card started.');}catch(x){say(x.message);}};
 $('out').onclick=async()=>{await api('logout');location.reload();};
 api('me').then(enter).catch(e=>{if(e.status===401)$('auth').hidden=false;else say(e.message);});

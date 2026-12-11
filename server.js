@@ -1,58 +1,105 @@
+require('dns').setServers(['8.8.8.8', '8.8.4.4']);
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const {STAFF_PIN,STALL_CODE}=process.env;
-if(!STAFF_PIN||!STALL_CODE){console.error('Set STAFF_PIN and STALL_CODE (see README).');process.exit(1);}
+const {MongoClient}=require('mongodb');
+try{process.loadEnvFile(path.join(__dirname,'.env'));}catch{} // hosts set variables directly
+const {STAFF_PIN,STALL_CODE,ADMIN_PIN,MONGODB_URI}=process.env;
+if(!STAFF_PIN||!STALL_CODE||!MONGODB_URI){console.error('Set MONGODB_URI, STAFF_PIN and STALL_CODE (see .env.example).');process.exit(1);}
 const PIN_STAMP=process.env.PIN_FOR_STAMP==='true';
 const GAP=Number(process.env.GAP_HOURS??12)*36e5, GOAL=10;
-const DIR=process.env.DATA_DIR||path.join(__dirname,'data'), FILE=path.join(DIR,'db.json');
-fs.mkdirSync(DIR,{recursive:true});
-const db=fs.existsSync(FILE)?JSON.parse(fs.readFileSync(FILE)):{users:{},sessions:{}};
-const save=()=>{fs.writeFileSync(FILE+'.tmp',JSON.stringify(db));fs.renameSync(FILE+'.tmp',FILE);};
+let users,sessions,visits;
+const RESET_STAFF=process.env.RESET_NEEDS_STAFF!=='false';
+const log=(u,type)=>visits.insertOne({phone:u.phone,name:u.name,type,at:new Date()});
 const hash=(p,s)=>crypto.scryptSync(p,s,32).toString('hex');
 const tries={};
-function limit(key){const n=Date.now(),t=(tries[key]||[]).filter(x=>n-x<9e5);if(t.length>=5)throw [429,'Too many wrong tries. Wait 15 minutes.'];tries[key]=t;return ()=>t.push(n);}
-function staff(pin,phone){const fail=limit('staff:'+phone);if(pin!==STAFF_PIN){fail();throw [403,'Wrong staff PIN.'];}}
-const view=u=>({name:u.name,stamps:u.stamps,goal:GOAL,free:u.redeemed,needPin:PIN_STAMP});
-function api(route,b,req,res){
+function limit(key,max=5){const n=Date.now(),t=(tries[key]||[]).filter(x=>n-x<9e5);if(t.length>=max)throw [429,'Too many wrong tries. Wait 15 minutes.'];tries[key]=t;return ()=>t.push(n);}
+function staff(pin,phone){const one=limit('staff:'+phone),all=limit('staff',30);if(pin!==STAFF_PIN){one();all();throw [403,'Wrong staff PIN.'];}}
+const sha=t=>crypto.createHash('sha256').update(t).digest('hex');
+const newPin=p=>{const salt=crypto.randomBytes(16).toString('hex');return {salt,hash:hash(p,salt)};};
+const checkPhone=p=>{if(!/^[6-9]\d{9}$/.test(p))throw [400,'Enter a 10-digit mobile number.'];};
+const checkPin=p=>{if(!/^\d{4,6}$/.test(p))throw [400,'PIN must be 4 to 6 digits.'];};
+async function admin(b){
+  const fail=limit('admin');
+  if(!ADMIN_PIN||b.adminPin!==ADMIN_PIN){fail();throw [403,'Wrong owner PIN.'];}
+  const phone=String(b.phone||'');
+  if(b.newPin){
+    checkPhone(phone);checkPin(String(b.newPin));
+    const r=await users.updateOne({phone},{$set:newPin(String(b.newPin))});
+    if(!r.matchedCount)throw [404,'No customer with this number.'];
+    await sessions.deleteMany({phone});
+  }
+  const [total,ready,active,sum,list,history]=await Promise.all([
+    users.countDocuments(),
+    users.countDocuments({$expr:{$gt:['$completed','$redeemed']}}),
+    users.countDocuments({last:{$gte:Date.now()-30*864e5}}),
+    users.aggregate([{$group:{_id:null,n:{$sum:'$redeemed'}}}]).toArray(),
+    users.find(phone?{phone}:{},{projection:{_id:0,salt:0,hash:0}}).sort({last:-1}).limit(200).toArray(),
+    phone?visits.find({phone},{projection:{_id:0}}).sort({at:-1}).limit(50).toArray():[]
+  ]);
+  return {total,ready,active,plates:sum[0]?.n||0,list,history};
+}
+const view=u=>({name:u.name,stamps:u.stamps,goal:GOAL,completed:u.completed||0,free:(u.completed||0)-u.redeemed,needPin:PIN_STAMP});
+async function api(route,b,req,res){
+  if(route==='admin')return admin(b);
   const sid=(req.headers.cookie||'').match(/sid=([a-f0-9]{64})/)?.[1];
-  const login=phone=>{const id=crypto.randomBytes(32).toString('hex');db.sessions[id]=phone;save();
-    const secure=req.headers['x-forwarded-proto']==='https'?'; Secure':'';
-    res.setHeader('Set-Cookie',`sid=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=15552000${secure}`);};
-  if(route==='register'||route==='login'){
+  if(route==='register'||route==='login'||route==='reset'){
     const phone=String(b.phone||''),pin=String(b.pin||'');
-    if(!/^[6-9]\d{9}$/.test(phone))throw [400,'Enter a 10-digit mobile number.'];
-    if(!/^\d{4,6}$/.test(pin))throw [400,'PIN must be 4 to 6 digits.'];
-    let u=db.users[phone];
+    checkPhone(phone);checkPin(pin);
+    let u;
     if(route==='register'){
       const name=String(b.name||'').trim().slice(0,40);
       if(!name)throw [400,'Enter your name.'];
-      if(u)throw [409,'This number is already registered. Log in instead.'];
-      const salt=crypto.randomBytes(16).toString('hex');
-      u=db.users[phone]={name,salt,hash:hash(pin,salt),stamps:0,last:0,redeemed:0};
+      u={phone,name,...newPin(pin),stamps:0,last:0,redeemed:0,completed:0,visits:0,createdAt:new Date()};
+      try{await users.insertOne(u);}
+      catch(e){if(e.code===11000)throw [409,'This number is already registered. Log in instead.'];throw e;}
+    }else if(route==='reset'){
+      if(RESET_STAFF)staff(b.staffPin,phone);
+      u=await users.findOneAndUpdate({phone},{$set:newPin(pin)},{returnDocument:'after'});
+      if(!u)throw [404,'No card for this number. Register instead.'];
+      await sessions.deleteMany({phone});delete tries['login:'+phone];
     }else{
+      u=await users.findOne({phone});
+      // no await between the limit check and the failure count, so parallel guesses can't slip past
       const fail=limit('login:'+phone);
       if(!u||hash(pin,u.salt)!==u.hash){fail();throw [401,'Wrong number or PIN.'];}
     }
-    login(phone);return view(u);
+    await users.updateOne({phone},{$set:{lastLogin:new Date()}});
+    await log(u,route);
+    const id=crypto.randomBytes(32).toString('hex');
+    await sessions.insertOne({_id:sha(id),phone,expires:new Date(Date.now()+15552e6)});
+    const secure=req.headers['x-forwarded-proto']==='https'?'; Secure':'';
+    res.setHeader('Set-Cookie',`sid=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=15552000${secure}`);
+    return view(u);
   }
-  const phone=db.sessions[sid],u=db.users[phone];
+  const session=sid&&await sessions.findOne({_id:sha(sid),expires:{$gt:new Date()}});
+  const u=session&&await users.findOne({phone:session.phone});
   if(!u)throw [401,'Please log in.'];
+  const {phone}=u;
   if(route==='me')return view(u);
-  if(route==='logout'){delete db.sessions[sid];save();return {};}
+  if(route==='logout'){await sessions.deleteOne({_id:sha(sid)});return {};}
+  const update=(filter,change)=>users.findOneAndUpdate({phone,...filter},change,{returnDocument:'after'});
   if(route==='stamp'){
     if(b.code!==STALL_CODE)throw [403,'Scan the QR code at the stall.'];
-    if(u.stamps>=GOAL)throw [409,'Card is full. Claim your free plate first.'];
     if(Date.now()-u.last<GAP)throw [409,'You already got a stamp for this visit.'];
     if(PIN_STAMP)staff(b.staffPin,phone);
-    u.stamps++;u.last=Date.now();save();return view(u);
+    const completedNow=u.stamps+1>=GOAL;
+    // stamps and last in the filter so two quick scans add only one stamp
+    const next=await update({stamps:u.stamps,last:u.last},{$set:{stamps:completedNow?0:u.stamps+1,last:Date.now()},$inc:{visits:1,completed:completedNow?1:0}});
+    if(!next)throw [409,'You already got a stamp for this visit.'];
+    await log(u,'scan');
+    return {...view(next),completedNow};
   }
   if(route==='redeem'){
-    if(u.stamps<GOAL)throw [409,'You need 10 stamps first.'];
-    staff(b.staffPin,phone);u.stamps=0;u.redeemed++;save();return view(u);
+    if((u.completed||0)<=u.redeemed)throw [409,'No free plate to claim yet.'];
+    staff(b.staffPin,phone);
+    const next=await update({redeemed:u.redeemed},{$inc:{redeemed:1}});
+    if(!next)throw [409,'Free plate already claimed.'];
+    await log(u,'free plate');
+    return view(next);
   }
   throw [404,'Not found.'];
 }
-const pages={'/':'index.html','/index.html':'index.html','/loyalty.html':'loyalty.html','/poster.html':'poster.html'};
-http.createServer((req,res)=>{
+const pages={'/':'index.html','/index.html':'index.html','/loyalty.html':'loyalty.html','/poster.html':'poster.html','/admin.html':'admin.html'};
+const server=http.createServer((req,res)=>{
   const url=req.url.split('?')[0];
   const send=(code,body)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(body));};
   if(url.startsWith('/api/')){
@@ -60,13 +107,30 @@ http.createServer((req,res)=>{
     if(req.method!=='POST'||!String(req.headers['content-type']).startsWith('application/json'))return send(405,{error:'Use JSON POST.'});
     let raw='';
     req.on('data',d=>{raw+=d;if(raw.length>2000)req.destroy();});
-    req.on('end',()=>{try{send(200,api(url.slice(5),JSON.parse(raw||'{}')||{},req,res));}
-      catch(e){if(Array.isArray(e))send(e[0],{error:e[1]});else send(400,{error:'Bad request.'});}});
+    req.on('end',async()=>{
+      let body;
+      try{body=JSON.parse(raw||'{}')||{};}catch{return send(400,{error:'Bad request.'});}
+      try{send(200,await api(url.slice(5),body,req,res));}
+      catch(e){if(Array.isArray(e))return send(e[0],{error:e[1]});console.error(e);send(500,{error:'Server problem. Try again.'});}
+    });
     return;
   }
   if(!Object.hasOwn(pages,url)){res.writeHead(404);return res.end('Not found');}
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
   fs.createReadStream(path.join(__dirname,'public',pages[url])).pipe(res);
-}).listen(process.env.PORT || 3000, '0.0.0.0', () => {
-  console.log('Apni Puri server running on port ' + (process.env.PORT || 3000));
 });
+
+(async()=>{
+  const client=new MongoClient(MONGODB_URI);
+  await client.connect();
+  const db=client.db(process.env.DB_NAME||'apnipuri');
+  users=db.collection('users');sessions=db.collection('sessions');
+  visits=db.collection('visits');
+  await users.createIndex({phone:1},{unique:true});
+  await visits.createIndex({phone:1,at:-1});
+  // upgrade customers saved by the earlier version
+  await users.updateMany({completed:{$exists:false}},[{$set:{completed:{$ifNull:['$redeemed',0]},visits:{$add:[{$multiply:[{$ifNull:['$redeemed',0]},10]},'$stamps']}}}]);
+  await users.updateMany({stamps:{$gte:GOAL}},{$set:{stamps:0},$inc:{completed:1}});
+  await sessions.createIndex({expires:1},{expireAfterSeconds:0});
+  server.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('Apni Puri server running on port '+(process.env.PORT||3000)));
+})().catch(e=>{console.error('MongoDB connection failed:',e.message);process.exit(1);});
