@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apni Puri sales counter</title>
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:440px;padding:14px;background:#0b5a26;color:#fff;font:16px system-ui,sans-serif}input,button{width:100%;font:inherit;font-weight:800;padding:14px;margin:5px 0;border:0;border-radius:12px}button{background:#ffe45e;color:#063d1a}.pay{display:flex;gap:8px}#msg,h2{color:#ffe45e;text-align:center}</style></head><body>
+<h1>Sales counter</h1>
+<input id="pin" type="password" inputmode="numeric" placeholder="Staff PIN"><button id="open">Open counter</button>
+<p id="msg" role="status"></p>
+<div id="main" hidden><div id="items"></div><h2 id="total"></h2>
+<div class="pay"><button data-m="cash">💵 Cash received</button><button data-m="upi">📱 UPI received</button></div>
+<button id="clear">Clear bill</button><button id="undo" hidden>Undo last sale</button></div>
+<script>
+const $=id=>document.getElementById(id);
+let menu=[],qty=[],last,saleId,busy=false;
+async function api(route,body){const r=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({staffPin:pin.value,...body})});const d=await r.json();if(!r.ok)throw Error(d.error);return d;}
+const newId=()=>Date.now()+'-'+Math.random().toString(36).slice(2,10);
+function draw(){items.textContent='';menu.forEach(([n,p],i)=>{const b=document.createElement('button');b.textContent=`${n}: ₹${p}`+(qty[i]?` × ${qty[i]}`:'');b.onclick=()=>{qty[i]=(qty[i]||0)+1;draw();};items.append(b);});
+  total.textContent='Bill: ₹'+menu.reduce((t,m,i)=>t+m[1]*(qty[i]||0),0);}
+function clearBill(){qty=[];saleId=newId();draw();}
+$("open").onclick=async()=>{try{menu=(await api('menu')).menu;main.hidden=false;pin.hidden=$("open").hidden=true;msg.textContent='';clearBill();}catch(e){msg.textContent=e.message;}};
+$("clear").onclick=clearBill;
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{if(busy)return;busy=true;
+  try{const d=await api('sale',{id:saleId,qty,mode:b.dataset.m});last=saleId;undo.hidden=false;msg.textContent=`Saved ₹${d.amount} (${b.dataset.m})`;clearBill();}catch(e){msg.textContent=e.message;}busy=false;});
+undo.onclick=async()=>{try{await api('void',{id:last});undo.hidden=true;msg.textContent='Last sale removed.';}catch(e){msg.textContent=e.message;}};
+</script></body></html>

@@ -115,3 +115,7 @@ Owner dashboard and customer PIN reset: `/admin.html` (needs ADMIN_PIN).
 Print the new QR from `/poster.html`. It opens the menu with a stamp button.
 New `users` fields: completed, visits, createdAt, lastLogin. History is in `visits`.
 Table view: Atlas Data Explorer > collection > Documents > table icon.
+
+## Sales and testing
+On `/admin.html`, staff enter the staff PIN and amount, then tap Cash or Online. Check the money arrived first. The owner gets charts and a date-range report with Excel export.
+Stamps: one per scan, GAP_HOURS apart. To test stamps 2 to 10, set GAP_HOURS=0, restart, rescan each time, then restore 12.

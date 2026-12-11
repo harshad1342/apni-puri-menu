@@ -1,43 +1,106 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Apni Puri owner counter</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#fff8e1;color:#123d20;font:15px system-ui,sans-serif}
-header{background:#0b5a26;color:#ffe45e;padding:18px;text-align:center;border-bottom:8px dotted #f7cd6e}h1{margin:0}
-main{max-width:960px;margin:auto;padding:14px}
-form{display:flex;flex-wrap:wrap;gap:8px}input,button{font:inherit;padding:11px;border-radius:10px;border:2px solid #0b5a26;flex:1 1 180px}
-button{background:#ff9d00;font-weight:800;cursor:pointer}
-#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
-#stats div{background:#f7cd6e;border:3px solid #8a5a12;border-radius:22px;padding:12px;text-align:center}#stats b{display:block;font-size:30px}
-.box{overflow-x:auto;background:#fff;border-radius:14px;margin-bottom:14px}table{width:100%;border-collapse:collapse;white-space:nowrap}
-th{background:#0b5a26;color:#fff}th,td{padding:10px;text-align:left}tr:nth-child(even) td{background:#f1f8e9}
-meter{width:80px}#msg{font-weight:800;color:#b81f00}
+<title>Apni Puri owner counter</title><style>
+*{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth}
+body{margin:0;background:#fff6da;color:#14351f;font:15px system-ui,sans-serif;display:grid;grid-template-columns:210px minmax(0,1fr)}
+nav{background:#0b4a22;color:#ffe45e;padding:20px 14px;position:sticky;top:0;height:100vh}nav h1{font-size:22px}nav img{width:70px;animation:bob 2s ease-in-out infinite alternate}
+nav a{display:block;color:#fff;text-decoration:none;padding:11px;border-radius:10px}nav a:hover{background:#ffffff22}
+main{padding:20px;display:grid;gap:20px;grid-template-columns:repeat(12,minmax(0,1fr));align-content:start}
+.card{grid-column:1/-1;background:#fff;border-radius:22px;padding:18px;box-shadow:0 6px 0 #f2d58a;animation:in .5s both}h2{margin:0 0 12px}
+.half{grid-column:span 6}.wide{grid-column:span 8}.third{grid-column:span 4}
+.row,form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}input,select,button{font:inherit;padding:11px;border-radius:12px;border:2px solid #0b5a26}.row>input,form>input,form>button,.row>button{flex:1 1 130px}
+button{background:#ff9d00;font-weight:800;cursor:pointer}button:disabled{opacity:.4;cursor:default}.pay{background:#ffe45e}
+.chips,#stats{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.chips div,#stats div{flex:1 1 150px;border-radius:18px;padding:14px;color:#fff;animation:in .6s both}.chips b,#stats b{display:block;font-size:28px}#stats div{background:#8a5a12}
+.plot{display:flex;gap:18px;align-items:flex-end;overflow-x:auto;padding:70px 12px 0;height:340px;background:repeating-linear-gradient(to top,#eadfba 0 1px,transparent 1px 25%) 0 70px/100% 242px no-repeat}
+.col{flex:0 0 74px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.col small{height:28px;white-space:nowrap;line-height:28px}
+.stack{width:34px;display:flex;flex-direction:column-reverse;position:relative;border-radius:18px 18px 0 0;animation:grow 1s cubic-bezier(.3,1.4,.5,1) both;transform-origin:bottom}
+.stack i{display:block}.stack i:last-of-type{border-radius:16px 16px 0 0}
+.top{position:absolute;bottom:100%;left:50%;translate:-50% 8px;text-align:center;font-weight:800;white-space:nowrap}.top img{display:block;width:56px;margin:auto;animation:bob 1.2s ease-in-out infinite alternate}
+.bowl{width:230px;height:230px;margin:10px auto;border-radius:50%;border:18px solid #f2b441;outline:5px solid #8a5a12;animation:spin 1s both;display:grid;place-items:center}.bowl span{background:#fff;border-radius:50%;width:110px;height:110px;display:grid;place-content:center;text-align:center;font-weight:900}
+.box{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th{background:#0b5a26;color:#fff}th,td{padding:10px;text-align:left}tr:nth-child(even) td{background:#f4faee}meter{width:80px}
+.book{border:3px dashed #0b5a26}#split{height:14px;background:#ddd;border-radius:9px;overflow:hidden;margin-bottom:12px}#split i{display:block;height:100%;width:0;background:#0b5a26;transition:width .8s}
+@keyframes in{from{opacity:0;transform:translateY(18px)}}@keyframes grow{from{transform:scaleY(0)}}@keyframes bob{to{transform:translateY(-6px)}}@keyframes spin{from{transform:rotate(-200deg) scale(.4);opacity:0}}
+@media (max-width:900px){body{display:block}nav{position:static;height:auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px}nav h1{margin:0 8px}nav img{width:40px}.half,.wide,.third{grid-column:1/-1}main{padding:12px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 </style></head><body>
-<header><h1>🫓 Apni Puri Counter</h1>Owner dashboard</header><main>
-<form id="f">
-<input id="a" type="password" placeholder="Owner PIN" required>
-<input id="p" inputmode="numeric" maxlength="10" placeholder="Mobile (for history)">
-<input id="n" inputmode="numeric" maxlength="6" placeholder="New PIN (reset only)">
-<button>Show customers</button></form>
-<p id="msg" role="status"></p><div id="stats"></div>
-<div class="box"><table id="t"></table></div><div class="box"><table id="h"></table></div>
-</main><script>
-const when=d=>d?new Date(d).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'-';
+<nav><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2052%27%3E%3Cellipse%20cx%3D%2732%27%20cy%3D%2730%27%20rx%3D%2730%27%20ry%3D%2721%27%20fill%3D%27%23f2b441%27%20stroke%3D%27%238a5a12%27%20stroke-width%3D%273%27%2F%3E%3Cellipse%20cx%3D%2732%27%20cy%3D%2718%27%20rx%3D%2719%27%20ry%3D%279%27%20fill%3D%27%232f9e44%27%20stroke%3D%27%238a5a12%27%20stroke-width%3D%273%27%2F%3E%3Cg%20fill%3D%27%23fff1b8%27%3E%3Ccircle%20cx%3D%2725%27%20cy%3D%2717%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%2737%27%20cy%3D%2720%27%20r%3D%272.5%27%2F%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%2734%27%20r%3D%272%27%2F%3E%3Ccircle%20cx%3D%2747%27%20cy%3D%2738%27%20r%3D%272%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><h1>Apni Puri</h1><a href="#add">Add payment</a><a href="#owner">Customers</a><a href="#charts">Charts</a><a href="#report">Report</a></nav>
+<main>
+<section class="card pay half" id="add"><h2>Add payment</h2><div class="row"><input id="sp" type="password" inputmode="numeric" placeholder="Staff PIN"><input id="amt" type="number" inputmode="numeric" min="1" step="1" placeholder="Amount ₹"><button data-m="cash">💵 Cash</button><button data-m="upi">📱 Online</button></div><p id="pm" role="status"></p><button id="undo" hidden>Undo last entry</button></section>
+<section class="card half" id="owner"><h2>Owner login</h2><form id="f"><input id="a" type="password" placeholder="Owner PIN" required><input id="p" inputmode="numeric" maxlength="10" placeholder="Mobile (for history)"><input id="n" inputmode="numeric" maxlength="6" placeholder="New PIN (reset only)"><button>Show dashboard</button></form><p id="msg" role="status"></p></section>
+<section class="card dash" id="charts" hidden><h2>Earnings</h2><select id="per"><option value="day">Daily (last 30)</option><option value="month">Monthly (last 12)</option><option value="year">Yearly</option></select><div id="kpi" class="chips"></div><div id="stats"></div></section>
+<section class="card wide dash" hidden><h2>Sales by period (green cash, orange online)</h2><div class="plot" id="sales"></div></section>
+<section class="card third dash" hidden><h2>Cash vs online</h2><div class="bowl" id="pie"><span id="pietext"></span></div></section>
+<section class="card dash" hidden><h2>New loyalty cards</h2><div class="plot" id="cards"></div></section>
+<section class="card dash" hidden><h2>Customers</h2><div class="box"><table id="t"></table></div><div class="box"><table id="h"></table></div></section>
+<section class="card book" id="report"><h2>🧾 Payment report</h2><p>Enter the owner PIN above, then pick dates.</p><div class="row"><label>Start date<br><input type="date" id="from"></label><label>End date<br><input type="date" id="to"></label><label>Group by<br><select id="group"><option value="10">Day</option><option value="7">Month</option><option value="4">Year</option></select></label><button id="show">Show report</button><button id="xl" disabled>⬇ Export to Excel</button></div><p id="rm" role="status"></p><div id="sum" class="chips"></div><div id="split"><i></i></div><div class="box"><table id="rt"></table></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><script>
+const PURI='data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2052%27%3E%3Cellipse%20cx%3D%2732%27%20cy%3D%2730%27%20rx%3D%2730%27%20ry%3D%2721%27%20fill%3D%27%23f2b441%27%20stroke%3D%27%238a5a12%27%20stroke-width%3D%273%27%2F%3E%3Cellipse%20cx%3D%2732%27%20cy%3D%2718%27%20rx%3D%2719%27%20ry%3D%279%27%20fill%3D%27%232f9e44%27%20stroke%3D%27%238a5a12%27%20stroke-width%3D%273%27%2F%3E%3Cg%20fill%3D%27%23fff1b8%27%3E%3Ccircle%20cx%3D%2725%27%20cy%3D%2717%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%2737%27%20cy%3D%2720%27%20r%3D%272.5%27%2F%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%2734%27%20r%3D%272%27%2F%3E%3Ccircle%20cx%3D%2747%27%20cy%3D%2738%27%20r%3D%272%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E';
+const el=id=>document.getElementById(id);
+let data;
+const when=d=>d?new Date(d).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}):'-';
 function fill(table,head,rows){table.textContent='';if(!head)return;
   const tr=table.createTHead().insertRow();head.forEach(x=>tr.appendChild(document.createElement('th')).textContent=x);
   rows.forEach(r=>{const row=table.insertRow();r.forEach(c=>row.insertCell().append(c));});}
-f.onsubmit=async e=>{e.preventDefault();msg.textContent='';
+// bars: [label, [part values], [colours]]; each bar is topped with a pani puri
+function plot(box,bars,unit){const max=Math.max(1,...bars.map(b=>b[1].reduce((x,y)=>x+y,0)));
+  box.innerHTML=bars.map(([k,parts,colors])=>{const total=parts.reduce((x,y)=>x+y,0);
+    return `<div class="col"><div class="stack" style="height:${total/max*242}px">${parts.map((v,i)=>`<i style="height:${total?v/total*100:0}%;background:${colors[i]}"></i>`).join('')}<div class="top">${unit}${total}<img alt="" src="${PURI}"></div></div><small>${k}</small></div>`;}).join('')||'<p>No data yet.</p>';
+  box.scrollLeft=box.scrollWidth;}
+function draw(){
+  const s=data.sales,c=data.cards,p=el('per').value,today=istDay(Date.now());
+  const sum=(k,mode,per=p)=>s[per].filter(r=>r._id.k===k&&(!mode||r._id.mode===mode)).reduce((t,r)=>t+r.n,0);
+  el('kpi').innerHTML=[['Today','day',10,'#0b5a26'],['This month','month',7,'#c45f00'],['This year','year',4,'#8a1f5c']].map(([label,per,len,color])=>{const k=today.slice(0,len);
+    return `<div style="background:${color}">${label}<b>₹${sum(k,null,per)}</b>Cash ₹${sum(k,'cash',per)} · Online ₹${sum(k,'upi',per)}<br>New cards: ${c[per].find(r=>r._id===k)?.n||0}</div>`;}).join('');
+  const keys=[...new Set([...s[p].map(r=>r._id.k),...c[p].map(r=>r._id)])].sort().slice(-({day:30,month:12,year:99})[p]);
+  plot(el('sales'),keys.map(k=>[k,[sum(k,'cash'),sum(k,'upi')],['#0b7a33','#ff9d00']]),'₹');
+  plot(el('cards'),keys.map(k=>[k,[c[p].find(r=>r._id===k)?.n||0],['#d62976']]),'');
+  const cash=keys.reduce((t,k)=>t+sum(k,'cash'),0),online=keys.reduce((t,k)=>t+sum(k,'upi'),0),pct=cash+online?Math.round(cash*100/(cash+online)):0;
+  el('pie').style.background=cash+online?`conic-gradient(#0b7a33 ${pct}%,#ff9d00 0)`:'#eee';
+  el('pietext').innerHTML=cash+online?`Cash ${pct}%<br>Online ${100-pct}%`:'No sales';
+}
+async function load(){el('msg').textContent='';
   try{
-    const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminPin:a.value,phone:p.value,newPin:n.value})});
-    const d=await r.json();if(!r.ok)throw Error(d.error);
-    if(n.value){msg.textContent='PIN reset.';n.value='';}
-    stats.innerHTML=[['👥 Customers',d.total],['🔥 Active in 30 days',d.active],['🎁 Plates waiting',d.ready+' people'],['🍽️ Free plates given',d.plates]].map(([k,v])=>`<div>${k}<b>${Number.isFinite(v)?v:parseInt(v)}</b></div>`).join('');
-    const customerList = Array.isArray(d.list) ? d.list : [];
-    fill(t,['Customer','Mobile','Current card','Cards done','Visits','Free plate','Last scan','Last login'],customerList.map(u=>{      const m=document.createElement('meter');m.max=10;m.value=u.stamps;
-      const card=document.createElement('span');card.append(m,` ${u.stamps}/10`);
+    const d=await post('admin',{adminPin:el('a').value,phone:el('p').value,newPin:el('n').value});
+    if(el('n').value){el('msg').textContent='PIN reset.';el('n').value='';}
+    document.querySelectorAll('.dash').forEach(x=>x.hidden=false);
+    el('stats').innerHTML=[['Customers',d.total],['Active in 30 days',d.active],['People with a plate waiting',d.ready],['Free plates given',d.plates]].map(([k,v])=>`<div>${k}<b>${Number(v)||0}</b></div>`).join('');
+    fill(el('t'),['Customer','Mobile','Current card','Cards done','Visits','Free plate','Last scan','Last login'],(d.list||[]).map(u=>{
+      const m=document.createElement('meter');m.max=10;m.value=u.stamps;const card=document.createElement('span');card.append(m,` ${u.stamps}/10`);
       return [u.name,u.phone,card,u.completed||0,u.visits||0,(u.completed||0)>u.redeemed?'🎁 Due':'-',when(u.last),when(u.lastLogin)];}));
-    const activityHistory = Array.isArray(d.history) ? d.history : [];
-    fill(h, activityHistory.length ? ['Activity','Date and time'] : null, activityHistory.map(v => [v.type, when(v.at)]));
-  }catch(x){msg.textContent=x.message;}
-};
+    fill(el('h'),d.history?.length?['Activity','Date and time']:null,(d.history||[]).map(v=>[v.type,when(v.at)]));
+    data=d.report;draw();
+  }catch(x){el('msg').textContent=x.message;}
+}
+el('f').onsubmit=e=>{e.preventDefault();load();};
+el('per').onchange=draw;
+const post=async(route,body)=>{const r=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error);return d;};
+const istDay=d=>new Date(d).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+const newId=()=>Date.now()+'-'+Math.random().toString(36).slice(2,10);
+let entry=newId(),lastId,busy=false,rows=[],range;
+el('amt').oninput=()=>entry=newId();
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{if(busy)return;busy=true;
+  try{const d=await post('sale',{staffPin:el('sp').value,amount:Number(el('amt').value),mode:b.dataset.m,id:entry});
+    lastId=entry;entry=newId();if(data)load();el('amt').value='';el('undo').hidden=false;el('pm').textContent=`Saved ₹${d.amount} (${b.dataset.m==='cash'?'Cash':'Online'})`;}
+  catch(e){el('pm').textContent=e.message;}busy=false;});
+el('undo').onclick=async()=>{try{await post('void',{staffPin:el('sp').value,id:lastId});el('undo').hidden=true;el('pm').textContent='Last entry removed.';if(data)load();}catch(e){el('pm').textContent=e.message;}};
+el('to').value=istDay(Date.now());el('from').value=el('to').value.slice(0,8)+'01';
+const HEAD=['Period','Cash ₹','Online ₹','Total ₹','Payments'];
+function summary(){const g={};rows.forEach(r=>{const k=istDay(r.at).slice(0,+el('group').value),x=g[k]||=[k,0,0,0,0];x[r.mode==='cash'?1:2]+=r.amount;x[3]+=r.amount;x[4]++;});return Object.values(g);}
+const totals=list=>list.reduce((t,x)=>t.map((v,i)=>i?v+x[i]:v),['Total',0,0,0,0]);
+function render(){const list=summary(),t=totals(list);
+  el('sum').innerHTML=[['Cash',t[1],'#0b5a26'],['Online',t[2],'#c45f00'],['Total',t[3],'#8a1f5c']].map(([k,v,c])=>`<div style="background:${c}">${k}<b>₹${v}</b></div>`).join('');
+  el('split').firstChild.style.width=(t[3]?t[1]*100/t[3]:0)+'%';
+  fill(el('rt'),HEAD,list.length?[...list,t]:[]);el('xl').disabled=!rows.length;el('rm').textContent=rows.length?'':'No payments in these dates.';}
+function stale(){rows=[];el('xl').disabled=true;el('sum').textContent='';el('rt').textContent='';el('split').firstChild.style.width=0;}
+el('from').onchange=el('to').onchange=stale;
+el('group').onchange=()=>{if(rows.length)render();};
+el('show').onclick=async()=>{stale();el('rm').textContent='Loading…';
+  try{range=[el('from').value,el('to').value];rows=(await post('payreport',{adminPin:el('a').value,from:range[0],to:range[1]})).rows;render();}catch(e){el('rm').textContent=e.message;}};
+el('xl').onclick=()=>{if(!window.XLSX){el('rm').textContent='Excel tool did not load. Check your internet and refresh.';return;}
+  const list=summary(),book=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([HEAD,...list,totals(list)]),'Summary');
+  const all=rows.map(r=>[istDay(r.at),new Date(r.at).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'}),r.mode==='cash'?'Cash':'Online',r.amount]);
+  XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['Date','Time','Mode','Amount ₹'],...all]),'All payments');
+  XLSX.writeFile(book,`apni-puri-payments_${range[0]}_to_${range[1]}.xlsx`);};
 </script></body></html>
